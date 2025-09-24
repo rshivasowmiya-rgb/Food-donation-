@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Food Donation System</title>
+<style>
+    body { font-family: Arial, sans-serif; background-color: #f0f0f0; padding: 20px; }
+    h1 { color: #3333cc; text-align: center; }
+    input, select { width: 80%; max-width: 800px; display: block; margin: 10px auto; padding: 10px; font-size: 14px; border-radius: 5px; border: 1px solid #ccc; }
+    button { display: block; margin: 10px auto; padding: 10px 20px; background-color: #3333cc; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    button:hover { background-color: #5555ee; }
+    #output { background-color: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 5px; margin: 20px auto; max-width: 800px; min-height: 100px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<h1>Food Donation System</h1>
+
+<select id="menu">
+    <option value="">-- Choose an option --</option>
+    <option value="donate">Donate Food (Donor)</option>
+    <option value="view">View Food (Receiver)</option>
+    <option value="accept">Accept Food (Receiver)</option>
+</select>
+
+<div id="inputs"></div>
+<button onclick="runAction()">Submit</button>
+<div id="output">Output will appear here...</div>
+
+<script>
+let donations = [];
+
+const menu = document.getElementById("menu");
+const inputsDiv = document.getElementById("inputs");
+const outputDiv = document.getElementById("output");
+
+function showMessage(msg) {
+    outputDiv.innerText = msg;
+}
+
+function clearInputs() {
+    inputsDiv.innerHTML = "";
+}
+
+function prepareInputs() {
+    clearInputs();
+    const option = menu.value;
+    if(option === "donate") {
+        inputsDiv.innerHTML = `
+            <input id="food_name" placeholder="Food Name">
+            <input id="quantity" placeholder="Quantity (number of packets)">
+            <input id="expiry" placeholder="Expiry Time (e.g. 6 hours)">
+            <input id="location" placeholder="Pickup Location">
+        `;
+    } else if(option === "accept") {
+        if(donations.length === 0) {
+            showMessage("No available donations yet.");
+            return;
+        }
+        let text = "";
+        donations.forEach((d, i) => {
+            if(d[4] === "Available" && d[1] > 0) {
+                text += `${i+1}. ${d[0]} - ${d[1]} packets, Expiry: ${d[2]}, Location: ${d[3]}\n`;
+            }
+        });
+        showMessage(text || "No available food.");
+        inputsDiv.innerHTML = `
+            <input id="choice" placeholder="Enter food number to accept">
+            <input id="needed" placeholder="Enter quantity needed">
+        `;
+    } else {
+        clearInputs();
+    }
+}
+
+function runAction() {
+    const option = menu.value;
+    if(option === "donate") {
+        const name = document.getElementById("food_name").value.trim();
+        const quantity = parseInt(document.getElementById("quantity").value.trim());
+        const expiry = document.getElementById("expiry").value.trim();
+        const location = document.getElementById("location").value.trim();
+        if(!name || isNaN(quantity) || !expiry || !location) {
+            showMessage("❌ Please fill all fields correctly!");
+            return;
+        }
+        donations.push([name, quantity, expiry, location, "Available"]);
+        showMessage(`✅ Food donation '${name}' added successfully!`);
+    } else if(option === "view") {
+        if(donations.length === 0) {
+            showMessage("📌 No donations yet.");
+            return;
+        }
+        let text = "📌 Available Food Donations:\n\n";
+        donations.forEach((d, i) => {
+            if(d[4] === "Available" && d[1] > 0) {
+                text += `${i+1}. ${d[0]} - ${d[1]} packets, Expiry: ${d[2]}, Location: ${d[3]}, Status: ${d[4]}\n`;
+            }
+        });
+        showMessage(text);
+    } else if(option === "accept") {
+        const choice = parseInt(document.getElementById("choice").value.trim()) - 1;
+        const needed = parseInt(document.getElementById("needed").value.trim());
+        if(isNaN(choice) || isNaN(needed)) {
+            showMessage("❌ Invalid input!");
+            return;
+        }
+        if(choice < 0 || choice >= donations.length) {
+            showMessage("❌ Invalid choice!");
+            return;
+        }
+        const donation = donations[choice];
+        if(donation[4] !== "Available" || donation[1] <= 0) {
+            showMessage("❌ This food is not available!");
+            return;
+        }
+        if(needed <= 0 || needed > donation[1]) {
+            showMessage("❌ Invalid quantity entered!");
+            return;
+        }
+        donation[1] -= needed;
+        if(donation[1] === 0) donation[4] = "Fully Accepted";
+        showMessage(`✅ You accepted ${needed} packets of '${donation[0]}'!`);
+    } else {
+        showMessage("❌ Please select an option first!");
+    }
+}
+
+menu.addEventListener("change", prepareInputs);
+</script>
+
+</body>
+</html>
